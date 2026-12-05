@@ -1,0 +1,9 @@
+{
+  "name": "pilot_term",
+  "description": "Camera-side command console: edit command.txt on the card, read output.txt and history.log back.",
+  "version": "0.1.0",
+  "abi": 2,
+  "devices": ["a6700"],
+  "modules": ["pilot_term.so"],
+  "requires": ["pilot_menu_ui.so"]
+}
