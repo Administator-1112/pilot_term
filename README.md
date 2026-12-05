@@ -207,6 +207,20 @@ extern int __lxstat64(int ver, const char *path, struct stat64 *st);
 
 ---
 
+## 下载预编译模块
+
+不想自己配工具链的话，直接下 Release 里的 `pilot_term.so`：
+
+<https://github.com/Administator-1112/pilot_term/releases/latest>
+
+| 项目 | 值 |
+|---|---|
+| 文件 | `pilot_term.so` |
+| 大小 | 74,056 字节 |
+| SHA-256 | `ef66054ba1d7ac03646480e7e509a900a3f6fee3fca3aca04041d2299f020d9f` |
+| 相机端依赖 | 仅 `GLIBC_2.17`（相机 kernel `4.9.337-scel+`） |
+| 实测环境 | ILCE-6700 固件 2.00 + Pilot v0.2.1 |
+
 ## 安装
 
 1. 把 `pilot_term.so` 拷贝到 `<卡>:/pilot/`
