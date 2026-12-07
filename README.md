@@ -1,3 +1,15 @@
+> ## ⚠️ 已废弃（Deprecated）
+>
+> 本模块已被 Pilot 官方的 **[Sony Debug Bridge (`pilot_sdb`)](https://github.com/Himpq/Pilot/tree/main/modules/sdb)** 取代，**不再维护**。
+>
+> `pilot_sdb` 通过 Wi-Fi 暴露 TCP 5555 端口，客户端 `tools/sdb.py` 提供 `ping` / `shell "<cmd>"` / `pull sd:/...` / `push <本地> sd:/...` 四个操作 —— 服务端实际实现的协议就是 `PING` / `SHELL <cmd>` / `GET <path>` / `PUT <path> <size>` 四条命令。它**不需要拔卡**、**不需要把命令写进文本文件**、也**不需要等 1 秒轮询**：连上就在那儿，用完就走。本模块设计的初衷（给相机一个可操作的终端）在这三点上都被更彻底地解决了。
+>
+> `pilot_sdb` 的已知副作用是**关机时会崩溃重启一次**（它会起 `wpa_supplicant`/`dhcpcd` 在原生关机流程之外），调试完请在 `modules.json` 里移除。另外 5555 是**无认证明文**端口，只能在内网用。
+>
+> 本仓库保留作为存档：它的 `cpmem` / `cpwatch` 两个命令仍然是最省事的 CP 内存探针（写入 `command.txt` → 插卡 → 读 `output.txt`），不方便开 Wi-Fi 的场合仍然可用。**但不建议新用户使用。**
+>
+> 顺带说明：当初写这个模块时我们没注意到 `modules/sdb` 已经在仓库里（`1893290` 加入，`d1ec2d2` 才补了 `module.json`；此后一直**没有发 Release、没有预编译 `.so`**，所以在 Release 页面里根本看不到它），于是从零造了一个只能用「拔卡写文本文件」交互的终端，绕了一大圈。教训是——**先把 `modules/` 目录从头到尾读一遍，包括那些没有 Release 的，再动手造轮子。**
+
 # pilot_term — 相机端命令行控制台
 
 [Pilot](https://github.com/Himpq/Pilot) 框架的一个模块，给 Sony ILCE-6700 提供"能用命令操作相机"的终端。
@@ -24,6 +36,22 @@
 Pilot 的模块跑在相机的应用处理器（AP）上，但相机没有 shell、没有 SSH、没有调试口。想看一眼 `/proc/meminfo`、想 dump 一段 CP 内存、想确认某个文件在不在，常规手段只有"改代码 → 重编 → 换卡 → 冷启动"。
 
 `pilot_term` 把这些变成一个文本文件：**写一行命令，插卡，读结果**。它是我在逆向连拍缓冲、核对 CP 遥测布局时写出来的工具，现在它的 `cpmem` / `cpwatch` 也是其他人复现 CP 侧实验的最低成本入口。
+
+> **更正（2026-12-07，写在已废弃之后）**
+>
+> 上面「为什么需要它」里说「相机没有 shell、没有 SSH、没有调试口」—— **这句话是错的**。
+>
+> 相机当然没有 SSH，但 Pilot 仓库里的 `modules/sdb` 早就提供了等价的远程调试通道：Wi-Fi 起来后 TCP 5555 上跑着 `SHELL` / `GET` / `PUT` / `PING`。当初写本模块时我们把「Pilot 框架没有调试接口」当成了前提，**没有先把 `modules/` 目录读一遍**，于是照着「没有 shell」这个错误前提造了个替代品。
+>
+> 具体错在哪：
+>
+> 1. **没看全仓库**。`modules/` 下有 8 个模块目录（`6k`、`desqueeze`、`menu_ui`、`pilot_canvas`、`pplut_still`、`sdb`、`shutter_angle`、`video_modes`），我们只读了 `pilot_canvas`、`menu_ui`、`video_modes`，跳过了 `sdb`、`pplut_still`、`shutter_angle` 这些没有预编译 `.so` 的。
+> 2. **把「没发 Release」当成了「不存在」**。`sdb` 没有预编译 `.so`，Release 页面里看不见，我们就没有去看源码。
+> 3. **假设代替验证**。写代码前没有花 5 分钟确认「Pilot 到底有没有现成的调试通道」，直接进了实现。
+>
+> 结果：一个 74 KB 的模块、七个 `.c` 文件、两轮交叉工具链折腾、无数次的「拔卡 → 电脑 → 写文件 → 插卡 → 冷启动（取电池 5 秒）→ 再拔卡 → 看输出」—— 而 `sdb` 只要开机连上 Wi-Fi 就能 `shell "cat /proc/meminfo"`。
+>
+> **这个模块的正面价值**只剩两个：`cpmem` / `cpwatch` 两个 CP 内存探针命令（`sdb` 的 `SHELL` 跑在 AP 侧，访问 CP 内存需要 Pilot API 的 `cp_mem`，`sdb` 没有暴露），以及一个反例。
 
 ---
 
